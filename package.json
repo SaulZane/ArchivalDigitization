@@ -1,0 +1,13 @@
+{
+  "name": "camera-photo-system",
+  "version": "1.0.0",
+  "description": "高拍仪拍照系统 - Node.js + Oracle",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "oracledb": "^6.3.0"
+  }
+}

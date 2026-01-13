@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高拍仪拍照系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+        
+        /* 安全警告 */
+        .offline-warning {
+            background: linear-gradient(135deg, #d63031, #e17055);
+            color: #fff;
+            padding: 20px;
+            text-align: left;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            display: none;
+            line-height: 1.8;
+            font-size: 14px;
+        }
+        
+        .offline-warning.show {
+            display: block;
+        }
+        
+        .offline-warning code {
+            user-select: all;
+            background: #000;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        
+        .main-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+        
+        .sidebar {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .content {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #aaa;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #0f0f1a;
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        textarea {
+            height: 80px;
+            resize: none;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #e94560;
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            background: #ff6b6b;
+        }
+        
+        .btn-primary:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: #0f3460;
+            color: #fff;
+        }
+        
+        .btn-secondary:hover {
+            background: #1a4a7a;
+        }
+        
+        .btn-success {
+            background: #00b894;
+            color: #fff;
+        }
+        
+        .btn-success:hover {
+            background: #00d9a5;
+        }
+        
+        .btn-danger {
+            background: #d63031;
+            color: #fff;
+        }
+        
+        .video-container {
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 4/3;
+            max-height: 45vh;
+            margin: 0 auto 20px;
+        }
+        
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status.online {
+            background: #00b894;
+        }
+        
+        .status.offline {
+            background: #d63031;
+        }
+        
+        .no-camera {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #666;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .controls .btn {
+            flex: 1;
+            margin: 0;
+        }
+        
+        .photo-section h3 {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .photo-count {
+            background: #e94560;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            min-height: 100px;
+        }
+        
+        .photo-item {
+            aspect-ratio: 4/3;
+            background: #0f0f1a;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .photo-item:hover .delete-btn {
+            display: flex;
+        }
+        
+        .delete-btn {
+            display: none;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 24px;
+            height: 24px;
+            background: rgba(255,0,0,0.8);
+            border: none;
+            border-radius: 50%;
+            color: #fff;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        
+        .photo-index {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            text-align: center;
+            font-size: 12px;
+            padding: 2px;
+        }
+        
+        .empty-msg {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #666;
+            padding: 40px;
+        }
+        
+        .upload-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 6px;
+            color: #fff;
+            font-weight: 600;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .toast.success { background: #00b894; }
+        .toast.error { background: #d63031; }
+        .toast.warning { background: #fdcb6e; color: #000; }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 8px;
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 40px;
+            color: #fff;
+            cursor: pointer;
+        }
+        
+        #canvas {
+            display: none;
+        }
+        
+        /* 版权信息 */
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #0f0f1a;
+            border-top: 1px solid #333;
+            padding: 15px 20px;
+            text-align: center;
+            z-index: 100;
+        }
+        
+        .footer-line1 {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        
+        .footer-line2 {
+            color: #666;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="offline-warning" id="offlineWarning"></div>
+        
+        <h1>📷 高拍仪拍照系统</h1>
+        
+        <div class="main-layout">
+            <!-- 左侧栏 -->
+            <div class="sidebar">
+                <div class="form-group">
+                    <label>📹 选择摄像头</label>
+                    <select id="cameraSelect">
+                        <option value="">-- 请选择 --</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-secondary" onclick="refreshCameras()">🔄 刷新设备</button>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>🔢 流水号 <span style="color:#e94560">*</span></label>
+                    <input type="text" id="lsh" placeholder="请输入流水号">
+                </div>
+                
+                <div class="form-group">
+                    <label>📝 备注</label>
+                    <textarea id="note" placeholder="输入备注信息..."></textarea>
+                </div>
+                
+                <div class="upload-section">
+                    <div style="text-align:center; margin-bottom:10px;">
+                        <span style="color:#aaa">待上传: </span>
+                        <span id="photoCount" style="font-size:24px; color:#e94560; font-weight:bold">0</span>
+                        <span style="color:#aaa"> 张</span>
+                    </div>
+                    <button class="btn btn-success" id="uploadBtn" onclick="uploadPhotos()" disabled>
+                        📤 上传到数据库
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 右侧内容区 -->
+            <div class="content">
+                <div class="video-container">
+                    <video id="video" autoplay playsinline></video>
+                    <div class="status offline" id="status">未连接</div>
+                    <div class="no-camera" id="noCamera">
+                        <p style="font-size:48px; margin-bottom:10px">📷</p>
+                        <p>请选择摄像头并连接</p>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn btn-secondary" id="connectBtn" onclick="connectCamera()">🔌 连接</button>
+                    <button class="btn btn-primary" id="captureBtn" onclick="takePhoto()" disabled>📸 拍照 (空格)</button>
+                    <button class="btn btn-secondary" id="stopBtn" onclick="stopCamera()" disabled>⏹ 断开</button>
+                </div>
+                
+                <div class="photo-section">
+                    <h3>
+                        <span>已拍摄照片</span>
+                        <button class="btn btn-danger" style="width:auto; padding:5px 15px; margin:0" onclick="clearPhotos()">🗑 清空</button>
+                    </h3>
+                    <div class="photo-grid" id="photoGrid">
+                        <div class="empty-msg">暂无照片，请拍摄</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <canvas id="canvas"></canvas>
+    
+    <!-- 图片预览弹窗 -->
+    <div class="modal" id="modal" onclick="closeModal()">
+        <span class="modal-close">&times;</span>
+        <img id="modalImg">
+    </div>
+
+    <!-- 版权信息 -->
+    <div class="footer">
+        <div class="footer-line1">©2026 | 本网站所有者保留所有权利</div>
+        <div class="footer-line2">编码技术栈 前端：Html+Express.js | 代码辅助：lmarena.ai Claude-opus-4.5-20215501-thinking-32K</div>
+    </div>
+
+    <script>
+        let stream = null;
+        let photos = [];
+        
+        // 检测安全上下文
+        function checkSecureContext() {
+            const warning = document.getElementById('offlineWarning');
+            const protocol = window.location.protocol;
+            const hostname = window.location.hostname;
+            
+            if (protocol === 'file:') {
+                warning.innerHTML = `
+                    ⚠️ 检测到您正在以 file:// 协议打开此页面，摄像头功能将无法使用。<br>
+                    请通过 <strong>node server.js</strong> 启动服务后访问 <strong>http://localhost:3000</strong>
+                `;
+                warning.classList.add('show');
+                return false;
+            }
+            
+            // 检查是否为安全上下文（HTTPS 或 localhost）
+            const isSecure = window.isSecureContext || 
+                             protocol === 'https:' || 
+                             hostname === 'localhost' || 
+                             hostname === '127.0.0.1';
+            
+            if (!isSecure) {
+                warning.innerHTML = `
+                    ⚠️ <strong>摄像头无法使用</strong> - 浏览器安全策略限制<br><br>
+                    当前访问地址 <strong>${window.location.host}</strong> 不是安全上下文。<br><br>
+                    <strong>解决方案（选择其一）：</strong><br><br>
+                    <strong>方案1：Chrome 浏览器设置（推荐）</strong><br>
+                    ① 地址栏输入: <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code><br>
+                    ② 在输入框中添加: <code>http://${window.location.host}</code><br>
+                    ③ 右侧下拉选择 <strong>Enabled</strong><br>
+                    ④ 点击右下角 <strong>Relaunch</strong> 重启浏览器<br><br>
+                    <strong>方案2：使用 HTTPS</strong><br>
+                    服务器配置 SSL 证书，使用 https:// 访问<br><br>
+                    <strong>方案3：本机访问</strong><br>
+                    在服务器本机浏览器访问 <strong>http://localhost:5179</strong>
+                `;
+                warning.classList.add('show');
+                return false;
+            }
+            
+            return true;
+        }
+        
+        checkSecureContext();
+        
+        // 页面加载时刷新摄像头
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshCameras();
+        });
+        
+        // 空格键拍照
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.target.matches('input,textarea')) {
+                e.preventDefault();
+                if (!document.getElementById('captureBtn').disabled) {
+                    takePhoto();
+                }
+            }
+        });
+        
+        // 刷新摄像头列表
+        async function refreshCameras() {
+            const select = document.getElementById('cameraSelect');
+            select.innerHTML = '<option value="">获取中...</option>';
+            
+            try {
+                // 先请求权限
+                const tempStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                tempStream.getTracks().forEach(t => t.stop());
+                
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter(d => d.kind === 'videoinput');
+                
+                select.innerHTML = '<option value="">-- 请选择 --</option>';
+                cameras.forEach((cam, i) => {
+                    const option = document.createElement('option');
+                    option.value = cam.deviceId;
+                    option.textContent = cam.label || `摄像头 ${i + 1}`;
+                    select.appendChild(option);
+                });
+                
+                showToast(`找到 ${cameras.length} 个摄像头`, 'success');
+            } catch (err) {
+                select.innerHTML = '<option value="">获取失败</option>';
+                showToast('获取摄像头失败: ' + err.message, 'error');
+            }
+        }
+        
+        // 连接摄像头
+        async function connectCamera() {
+            const deviceId = document.getElementById('cameraSelect').value;
+            if (!deviceId) {
+                showToast('请先选择摄像头', 'warning');
+                return;
+            }
+            
+            // 先断开现有连接
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+                await new Promise(r => setTimeout(r, 500));
+            }
+            
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        deviceId: { exact: deviceId },
+                        width: { ideal: 2560 },
+                        height: { ideal: 1920 }
+                    }
+                });
+                
+                document.getElementById('video').srcObject = stream;
+                document.getElementById('noCamera').style.display = 'none';
+                document.getElementById('status').className = 'status online';
+                document.getElementById('status').textContent = 'LIVE';
+                document.getElementById('captureBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = false;
+                
+                showToast('摄像头已连接', 'success');
+            } catch (err) {
+                showToast('连接失败: ' + err.message, 'error');
+            }
+        }
+        
+        // 断开摄像头
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            
+            document.getElementById('video').srcObject = null;
+            document.getElementById('noCamera').style.display = 'block';
+            document.getElementById('status').className = 'status offline';
+            document.getElementById('status').textContent = '未连接';
+            document.getElementById('captureBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = true;
+            
+            showToast('已断开连接', 'success');
+        }
+        
+        // 拍照
+        function takePhoto() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            const dataUrl = canvas.toDataURL('image/jpeg', 1.0);
+            
+            photos.push({
+                data: dataUrl,
+                time: new Date().toISOString()
+            });
+            
+            updatePhotoGrid();
+            showToast(`已拍摄第 ${photos.length} 张`, 'success');
+            
+            // 闪烁效果
+            const flash = document.createElement('div');
+            flash.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:#fff;opacity:0.7;';
+            video.parentElement.appendChild(flash);
+            setTimeout(() => flash.remove(), 100);
+        }
+        
+        // 更新照片网格
+        function updatePhotoGrid() {
+            const grid = document.getElementById('photoGrid');
+            document.getElementById('photoCount').textContent = photos.length;
+            document.getElementById('uploadBtn').disabled = photos.length === 0;
+            
+            if (photos.length === 0) {
+                grid.innerHTML = '<div class="empty-msg">暂无照片，请拍摄</div>';
+                return;
+            }
+            
+            grid.innerHTML = photos.map((p, i) => `
+                <div class="photo-item" onclick="openModal('${p.data}')">
+                    <img src="${p.data}">
+                    <button class="delete-btn" onclick="event.stopPropagation();deletePhoto(${i})">×</button>
+                    <div class="photo-index">#${i + 1}</div>
+                </div>
+            `).join('');
+        }
+        
+        // 删除单张照片
+        function deletePhoto(index) {
+            photos.splice(index, 1);
+            updatePhotoGrid();
+        }
+        
+        // 清空所有照片
+        function clearPhotos() {
+            if (photos.length === 0) return;
+            if (confirm('确定清空所有照片？')) {
+                photos = [];
+                updatePhotoGrid();
+                showToast('已清空', 'success');
+            }
+        }
+        
+        // 上传照片
+        async function uploadPhotos() {
+            const lsh = document.getElementById('lsh').value.trim();
+            const note = document.getElementById('note').value.trim();
+            
+            if (!lsh) {
+                showToast('请输入流水号', 'warning');
+                document.getElementById('lsh').focus();
+                return;
+            }
+            
+            if (photos.length === 0) {
+                showToast('请先拍摄照片', 'warning');
+                return;
+            }
+            
+            document.getElementById('uploadBtn').disabled = true;
+            document.getElementById('uploadBtn').textContent = '上传中...';
+            
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        lsh: lsh,
+                        note: note,
+                        photos: photos
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast(`上传成功！共 ${photos.length} 张`, 'success');
+                    photos = [];
+                    updatePhotoGrid();
+                    document.getElementById('lsh').value = '';
+                    document.getElementById('note').value = '';
+                } else {
+                    showToast('上传失败: ' + result.message, 'error');
+                }
+            } catch (err) {
+                showToast('上传失败: ' + err.message, 'error');
+            }
+            
+            document.getElementById('uploadBtn').disabled = false;
+            document.getElementById('uploadBtn').textContent = '📤 上传到数据库';
+        }
+        
+        // 打开图片预览
+        function openModal(src) {
+            document.getElementById('modalImg').src = src;
+            document.getElementById('modal').classList.add('show');
+        }
+        
+        // 关闭预览
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+        
+        // Toast 提示
+        function showToast(msg, type) {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5179);
+        }
+        
+        // 页面关闭时释放摄像头
+        window.addEventListener('beforeunload', () => {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+        });
+    </script>
+</body>
+</html>
